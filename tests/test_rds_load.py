@@ -33,15 +33,16 @@ def test_unknown_type_falls_back_to_text():
     assert mysql_type_to_pg("geometry") == "TEXT"
 
 
-def test_load_all_creates_tables_and_loads_rows(mysql_conn, rds_conn):
-    from pipeline.rds_load import load_all, TABLES
-    counts = load_all(mysql_conn, rds_conn)
-
-    # Every table should have at least one row
+def test_load_all_creates_tables_and_loads_rows(loaded_counts):
+    from pipeline.rds_load import TABLES
     for table in TABLES:
-        assert counts[table] > 0, f"Expected rows in '{table}', got 0"
+        assert loaded_counts[table] > 0, f"Expected rows in '{table}', got 0"
 
-    # Tables should exist in raw schema
+
+def test_rds_row_counts_match_mysql(loaded_counts, mysql_conn, rds_conn):
+    from pipeline.rds_load import TABLES
+
+    # Verify all 8 tables exist in RDS raw schema
     with rds_conn.cursor() as cur:
         cur.execute("""
             SELECT table_name FROM information_schema.tables
@@ -49,18 +50,14 @@ def test_load_all_creates_tables_and_loads_rows(mysql_conn, rds_conn):
         """)
         created = {row[0] for row in cur.fetchall()}
     for table in TABLES:
-        assert table in created, f"Table raw.{table} was not created"
+        assert table in created, f"Table raw.{table} does not exist in RDS"
 
-
-def test_rds_row_counts_match_mysql(mysql_conn, rds_conn):
-    from pipeline.rds_load import load_all, TABLES
-    counts = load_all(mysql_conn, rds_conn)
-
+    # Verify row counts match MySQL source exactly
     with mysql_conn.cursor() as cur:
         for table in TABLES:
             cur.execute(f"SELECT COUNT(*) FROM `{table}`")
             expected = cur.fetchone()[0]
-            assert counts[table] == expected, (
+            assert loaded_counts[table] == expected, (
                 f"Row count mismatch for '{table}': "
-                f"MySQL={expected}, RDS={counts[table]}"
+                f"MySQL={expected}, RDS={loaded_counts[table]}"
             )
