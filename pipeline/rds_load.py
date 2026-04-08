@@ -65,12 +65,12 @@ def load_table(mysql_conn, rds_conn, table: str) -> int:
     buf = io.StringIO()
     writer = csv.writer(buf, quoting=csv.QUOTE_MINIMAL)
     for row in rows:
-        writer.writerow(["" if v is None else v for v in row])
+        writer.writerow([r"\N" if v is None else v for v in row])
     buf.seek(0)
     col_list = ", ".join(f'"{c}"' for c in col_names)
     with rds_conn.cursor() as cur:
         cur.copy_expert(
-            f"COPY raw.\"{table}\" ({col_list}) FROM STDIN WITH CSV NULL AS ''",
+            f"COPY raw.\"{table}\" ({col_list}) FROM STDIN WITH CSV NULL AS '\\N'",
             buf,
         )
     return len(rows)
@@ -78,8 +78,13 @@ def load_table(mysql_conn, rds_conn, table: str) -> int:
 
 def load_all(mysql_conn, rds_conn) -> dict:
     counts = {}
-    for table in TABLES:
-        create_raw_table(mysql_conn, rds_conn, table)
-        counts[table] = load_table(mysql_conn, rds_conn, table)
-    rds_conn.commit()
+    try:
+        for table in TABLES:
+            create_raw_table(mysql_conn, rds_conn, table)
+            counts[table] = load_table(mysql_conn, rds_conn, table)
+        rds_conn.commit()
+    except Exception:
+        rds_conn.rollback()
+        logger.exception("load_all failed; transaction rolled back")
+        raise
     return counts
