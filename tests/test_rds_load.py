@@ -31,3 +31,22 @@ def test_text_maps_to_text():
 
 def test_unknown_type_falls_back_to_text():
     assert mysql_type_to_pg("geometry") == "TEXT"
+
+
+def test_load_all_creates_tables_and_loads_rows(mysql_conn, rds_conn):
+    from pipeline.rds_load import load_all, TABLES
+    counts = load_all(mysql_conn, rds_conn)
+
+    # Every table should have at least one row
+    for table in TABLES:
+        assert counts[table] > 0, f"Expected rows in '{table}', got 0"
+
+    # Tables should exist in raw schema
+    with rds_conn.cursor() as cur:
+        cur.execute("""
+            SELECT table_name FROM information_schema.tables
+            WHERE table_schema = 'raw'
+        """)
+        created = {row[0] for row in cur.fetchall()}
+    for table in TABLES:
+        assert table in created, f"Table raw.{table} was not created"

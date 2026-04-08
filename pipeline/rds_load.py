@@ -42,3 +42,44 @@ def mysql_type_to_pg(type_str: str) -> str:
         return "BOOLEAN"
     logger.warning("Unknown MySQL type %r — falling back to TEXT", type_str)
     return "TEXT"
+
+
+def create_raw_table(mysql_conn, rds_conn, table: str) -> None:
+    with mysql_conn.cursor() as cur:
+        cur.execute(f"DESCRIBE `{table}`")
+        col_info = [(row[0], row[1]) for row in cur.fetchall()]
+    col_defs = ", ".join(
+        f'"{name}" {mysql_type_to_pg(dtype)}' for name, dtype in col_info
+    )
+    with rds_conn.cursor() as cur:
+        cur.execute("CREATE SCHEMA IF NOT EXISTS raw")
+        cur.execute(f'DROP TABLE IF EXISTS raw."{table}"')
+        cur.execute(f'CREATE TABLE raw."{table}" ({col_defs})')
+
+
+def load_table(mysql_conn, rds_conn, table: str) -> int:
+    with mysql_conn.cursor() as cur:
+        cur.execute(f"SELECT * FROM `{table}`")
+        rows = cur.fetchall()
+        col_names = [d[0] for d in cur.description]
+    buf = io.StringIO()
+    writer = csv.writer(buf, quoting=csv.QUOTE_MINIMAL)
+    for row in rows:
+        writer.writerow(["" if v is None else v for v in row])
+    buf.seek(0)
+    col_list = ", ".join(f'"{c}"' for c in col_names)
+    with rds_conn.cursor() as cur:
+        cur.copy_expert(
+            f"COPY raw.\"{table}\" ({col_list}) FROM STDIN WITH CSV NULL AS ''",
+            buf,
+        )
+    return len(rows)
+
+
+def load_all(mysql_conn, rds_conn) -> dict:
+    counts = {}
+    for table in TABLES:
+        create_raw_table(mysql_conn, rds_conn, table)
+        counts[table] = load_table(mysql_conn, rds_conn, table)
+    rds_conn.commit()
+    return counts
