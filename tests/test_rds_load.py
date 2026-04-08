@@ -50,3 +50,17 @@ def test_load_all_creates_tables_and_loads_rows(mysql_conn, rds_conn):
         created = {row[0] for row in cur.fetchall()}
     for table in TABLES:
         assert table in created, f"Table raw.{table} was not created"
+
+
+def test_rds_row_counts_match_mysql(mysql_conn, rds_conn):
+    from pipeline.rds_load import load_all, TABLES
+    counts = load_all(mysql_conn, rds_conn)
+
+    with mysql_conn.cursor() as cur:
+        for table in TABLES:
+            cur.execute(f"SELECT COUNT(*) FROM `{table}`")
+            expected = cur.fetchone()[0]
+            assert counts[table] == expected, (
+                f"Row count mismatch for '{table}': "
+                f"MySQL={expected}, RDS={counts[table]}"
+            )
