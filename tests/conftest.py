@@ -1,3 +1,4 @@
+import os
 import pytest
 from dotenv import load_dotenv
 
@@ -26,6 +27,12 @@ def pg_conn():
     conn = get_pg_conn()
     yield conn
     conn.close()
+
+
+@pytest.fixture(scope="session", autouse=True)
+def setup_schemas(pg_conn):
+    from pipeline.extract import create_schemas
+    create_schemas(pg_conn)
 
 
 @pytest.fixture(scope="session")
