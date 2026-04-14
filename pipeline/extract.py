@@ -23,6 +23,37 @@ def check_schema(actual: set, expected: set, table_name: str) -> None:
         )
 
 
+def load_table(mysql_conn, pg_conn, mysql_table: str, pg_table: str) -> int:
+    with mysql_conn.cursor() as cur:
+        cur.execute(f"SELECT * FROM `{mysql_table}`")
+        rows = cur.fetchall()
+        columns = [d[0] for d in cur.description]
+
+    check_schema(set(columns), EXPECTED_COLUMNS[mysql_table], mysql_table)
+
+    buf = io.StringIO()
+    writer = csv.writer(buf, quoting=csv.QUOTE_MINIMAL)
+    for row in rows:
+        writer.writerow([v if v is not None else "" for v in row])
+    buf.seek(0)
+
+    with pg_conn.cursor() as cur:
+        cur.execute(f"TRUNCATE {pg_table}")
+        cur.copy_expert(
+            f"COPY {pg_table} ({', '.join(columns)}) FROM STDIN WITH CSV NULL AS ''",
+            buf,
+        )
+    pg_conn.commit()
+    return len(rows)
+
+
+def extract_all(mysql_conn, pg_conn) -> dict:
+    counts = {}
+    for mysql_table, pg_table in TABLE_MAP:
+        counts[mysql_table] = load_table(mysql_conn, pg_conn, mysql_table, pg_table)
+    return counts
+
+
 _SCHEMA_SQL = os.path.join(os.path.dirname(__file__), "schema.sql")
 
 

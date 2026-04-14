@@ -45,3 +45,14 @@ def test_check_schema_passes_when_all_columns_present():
         expected={"order_id", "created_at", "price_usd"},
         table_name="orders",
     )
+
+
+def test_extract_all_loads_rows(pg_conn):
+    from pipeline.db import get_mysql_conn
+    from pipeline.extract import extract_all
+    mysql_conn = get_mysql_conn()
+    counts = extract_all(mysql_conn, pg_conn)
+    mysql_conn.close()
+    assert counts["orders"] > 0
+    assert counts["order_items"] > 0
+    assert counts["products"] > 0
