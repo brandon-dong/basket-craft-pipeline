@@ -10,14 +10,12 @@ _TRANSFORM_SQL = os.path.join(os.path.dirname(__file__), "transform.sql")
 def run() -> None:
     print("[PIPELINE] Starting Basket Craft monthly sales pipeline")
 
+    mysql_conn = None
+    pg_conn = None
     try:
         mysql_conn = get_mysql_conn()
         pg_conn = get_pg_conn()
-    except Exception as e:
-        print(f"[ERROR] Connection failed: {e}", file=sys.stderr)
-        sys.exit(1)
 
-    try:
         print("[SETUP] Creating schemas...")
         create_schemas(pg_conn)
 
@@ -39,15 +37,22 @@ def run() -> None:
         print(f"[TRANSFORM] analytics.monthly_sales_summary: {n} rows")
 
     except Exception as e:
-        pg_conn.rollback()
+        if pg_conn is not None:
+            pg_conn.rollback()
         print(f"[ERROR] Pipeline failed: {e}", file=sys.stderr)
-        sys.exit(1)
+        raise RuntimeError("Pipeline failed") from e
+
     finally:
-        mysql_conn.close()
-        pg_conn.close()
+        if mysql_conn is not None:
+            mysql_conn.close()
+        if pg_conn is not None:
+            pg_conn.close()
 
     print("[PIPELINE] Done.")
 
 
 if __name__ == "__main__":
-    run()
+    try:
+        run()
+    except Exception:
+        sys.exit(1)

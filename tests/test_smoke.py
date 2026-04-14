@@ -5,4 +5,4 @@ def test_pipeline_end_to_end(pg_conn):
         cur.execute("SELECT COUNT(*) FROM analytics.monthly_sales_summary")
         count = cur.fetchone()[0]
     pg_conn.commit()
-    assert count > 0
+    assert count > 0, f"Expected rows in analytics.monthly_sales_summary after pipeline run, got {count}"
