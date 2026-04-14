@@ -25,3 +25,23 @@ def test_create_schemas_creates_stg_orders(pg_conn):
         """)
         assert cur.fetchone()[0] is True
     pg_conn.commit()
+
+
+def test_check_schema_raises_when_column_missing():
+    from pipeline.extract import check_schema
+    import pytest
+    with pytest.raises(ValueError, match="Schema drift"):
+        check_schema(
+            actual={"order_id", "price_usd"},
+            expected={"order_id", "created_at", "price_usd"},
+            table_name="orders",
+        )
+
+
+def test_check_schema_passes_when_all_columns_present():
+    from pipeline.extract import check_schema
+    check_schema(
+        actual={"order_id", "created_at", "price_usd", "cogs_usd"},
+        expected={"order_id", "created_at", "price_usd"},
+        table_name="orders",
+    )

@@ -14,6 +14,15 @@ TABLE_MAP = [
     ("products",    "staging.stg_products"),
 ]
 
+
+def check_schema(actual: set, expected: set, table_name: str) -> None:
+    missing = expected - actual
+    if missing:
+        raise ValueError(
+            f"Schema drift in '{table_name}': missing columns {missing}"
+        )
+
+
 _SCHEMA_SQL = os.path.join(os.path.dirname(__file__), "schema.sql")
 
 
