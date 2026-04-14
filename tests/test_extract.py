@@ -51,8 +51,22 @@ def test_extract_all_loads_rows(pg_conn):
     from pipeline.db import get_mysql_conn
     from pipeline.extract import extract_all
     mysql_conn = get_mysql_conn()
-    counts = extract_all(mysql_conn, pg_conn)
-    mysql_conn.close()
+    try:
+        counts = extract_all(mysql_conn, pg_conn)
+    finally:
+        mysql_conn.close()
     assert counts["orders"] > 0
     assert counts["order_items"] > 0
     assert counts["products"] > 0
+    # Verify rows actually landed in Postgres
+    with pg_conn.cursor() as cur:
+        for mysql_table, pg_table in [
+            ("orders",      "staging.stg_orders"),
+            ("order_items", "staging.stg_order_items"),
+            ("products",    "staging.stg_products"),
+        ]:
+            cur.execute(f"SELECT COUNT(*) FROM {pg_table}")
+            pg_count = cur.fetchone()[0]
+            assert pg_count == counts[mysql_table], (
+                f"{pg_table}: expected {counts[mysql_table]} rows in Postgres, got {pg_count}"
+            )
