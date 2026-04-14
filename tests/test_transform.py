@@ -1,5 +1,5 @@
 import os
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 import pytest
 
 _TRANSFORM_SQL = os.path.join(
@@ -45,4 +45,4 @@ def test_transform_avg_order_value_equals_revenue_over_count(pg_conn, staging_fi
         rows = cur.fetchall()
     assert len(rows) > 0
     for gross, avg, count in rows:
-        assert avg == round(gross / count, 2)
+        assert avg == (gross / count).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)

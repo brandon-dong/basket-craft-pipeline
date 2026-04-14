@@ -40,26 +40,27 @@ _FIXTURES_DIR = os.path.join(os.path.dirname(__file__), "fixtures")
 
 @pytest.fixture
 def staging_fixtures(pg_conn):
-    cur = pg_conn.cursor()
-    cur.execute(
-        "TRUNCATE staging.stg_orders, staging.stg_order_items, "
-        "staging.stg_products, analytics.monthly_sales_summary"
-    )
-    for table, filename in [
-        ("staging.stg_orders",      "orders.csv"),
-        ("staging.stg_order_items", "order_items.csv"),
-        ("staging.stg_products",    "products.csv"),
-    ]:
-        with open(os.path.join(_FIXTURES_DIR, filename)) as f:
-            cur.copy_expert(f"COPY {table} FROM STDIN WITH CSV HEADER", f)
+    with pg_conn.cursor() as cur:
+        cur.execute(
+            "TRUNCATE staging.stg_orders, staging.stg_order_items, "
+            "staging.stg_products, analytics.monthly_sales_summary"
+        )
+        for table, filename in [
+            ("staging.stg_orders",      "orders.csv"),
+            ("staging.stg_order_items", "order_items.csv"),
+            ("staging.stg_products",    "products.csv"),
+        ]:
+            with open(os.path.join(_FIXTURES_DIR, filename)) as f:
+                cur.copy_expert(f"COPY {table} FROM STDIN WITH CSV HEADER", f)
     pg_conn.commit()
     yield
-    cur.execute(
-        "TRUNCATE staging.stg_orders, staging.stg_order_items, "
-        "staging.stg_products, analytics.monthly_sales_summary"
-    )
+    pg_conn.rollback()
+    with pg_conn.cursor() as cur:
+        cur.execute(
+            "TRUNCATE staging.stg_orders, staging.stg_order_items, "
+            "staging.stg_products, analytics.monthly_sales_summary"
+        )
     pg_conn.commit()
-    cur.close()
 
 
 @pytest.fixture(scope="session")
