@@ -2,7 +2,7 @@
 
 ## What This Project Does
 
-ELT pipeline for the Basket Craft e-commerce database. Extracts raw data from a MySQL source and loads it into AWS RDS PostgreSQL for downstream transformation with dbt.
+ELT pipeline for the Basket Craft e-commerce database. Extracts sales data from a MySQL source, loads it into both a local Docker PostgreSQL (for analytics) and AWS RDS PostgreSQL (for dbt). The local pipeline aggregates monthly sales into `analytics.monthly_sales_summary`.
 
 ## AWS RDS PostgreSQL
 
@@ -41,20 +41,33 @@ RDS_HOST, RDS_PORT, RDS_USER, RDS_PASSWORD, RDS_DATABASE
 
 | File | Purpose |
 |---|---|
-| `pipeline/db.py` | `get_mysql_conn()` and `get_rds_conn()` |
-| `pipeline/rds_load.py` | `load_all()` — extracts MySQL tables, loads into RDS `raw` schema |
-| `tests/conftest.py` | Pytest fixtures: `mysql_conn`, `rds_conn`, `loaded_counts` |
+| `pipeline/db.py` | `get_mysql_conn()`, `get_rds_conn()`, `get_pg_conn()` |
+| `pipeline/extract.py` | MySQL→staging extractor with schema drift validation |
+| `pipeline/transform.sql` | Monthly sales aggregation query |
+| `pipeline/run.py` | Orchestrator — run with `python -m pipeline.run` |
+| `pipeline/schema.sql` | DDL for `staging.*` and `analytics.*` tables |
+| `pipeline/rds_load.py` | `load_all()` — loads all 8 tables into RDS `raw` schema |
+| `tests/conftest.py` | Pytest fixtures: `pg_conn`, `mysql_conn`, `rds_conn`, `staging_fixtures` |
 
 ## Running Tests
 
 ```bash
+# Local pipeline tests (fast — no RDS required)
+python -m pytest tests/test_extract.py tests/test_transform.py tests/test_smoke.py -v
+
+# Full suite (slow — requires live MySQL + RDS connections)
 python -m pytest tests/ -v
 ```
 
-12 tests. Requires live connections to both MySQL and RDS — ensure `.env` is populated.
+## Running the Local Pipeline
+
+```bash
+docker compose up -d      # start local Postgres
+python -m pipeline.run    # extract → transform → load
+```
 
 ## Session History
 
-- **Session 01:** Design spec and implementation plan written
-- **Session 02:** RDS instance created, all 8 raw tables loaded into `raw` schema, tests passing
+- **Session 01:** Local Docker pipeline built — extracts `orders`, `order_items`, `products` from MySQL, aggregates into `analytics.monthly_sales_summary` (94 rows). 10 tests passing.
+- **Session 02:** RDS instance created, all 8 raw tables loaded into `raw` schema, 12 tests passing.
 - **Session 03:** dbt transformations (upcoming)
