@@ -21,6 +21,14 @@ def rds_conn():
 
 
 @pytest.fixture(scope="session")
+def pg_conn():
+    from pipeline.db import get_pg_conn
+    conn = get_pg_conn()
+    yield conn
+    conn.close()
+
+
+@pytest.fixture(scope="session")
 def loaded_counts(mysql_conn, rds_conn):
     from pipeline.rds_load import load_all
     return load_all(mysql_conn, rds_conn)
