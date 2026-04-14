@@ -24,3 +24,13 @@ def get_rds_conn():
         password=os.environ["RDS_PASSWORD"],
         dbname=os.environ["RDS_DATABASE"],
     )
+
+
+def get_pg_conn():
+    return psycopg2.connect(
+        host=os.environ.get("PG_HOST", "localhost"),
+        port=int(os.environ.get("PG_PORT", 5432)),
+        user=os.environ["PG_USER"],
+        password=os.environ["PG_PASSWORD"],
+        dbname=os.environ["PG_DATABASE"],
+    )
