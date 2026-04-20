@@ -35,6 +35,7 @@ Stored in `.env` (not committed). Required variables:
 ```
 MYSQL_HOST, MYSQL_PORT, MYSQL_USER, MYSQL_PASSWORD, MYSQL_DATABASE
 RDS_HOST, RDS_PORT, RDS_USER, RDS_PASSWORD, RDS_DATABASE
+SNOWFLAKE_ACCOUNT, SNOWFLAKE_USER, SNOWFLAKE_PASSWORD, SNOWFLAKE_ROLE, SNOWFLAKE_WAREHOUSE, SNOWFLAKE_DATABASE, SNOWFLAKE_SCHEMA
 ```
 
 ## Key Files
@@ -47,6 +48,7 @@ RDS_HOST, RDS_PORT, RDS_USER, RDS_PASSWORD, RDS_DATABASE
 | `pipeline/run.py` | Orchestrator — run with `python -m pipeline.run` |
 | `pipeline/schema.sql` | DDL for `staging.*` and `analytics.*` tables |
 | `pipeline/rds_load.py` | `load_all()` — loads all 8 tables into RDS `raw` schema |
+| `pipeline/snowflake_load.py` | `load_all()` — loads all 8 tables into Snowflake `raw` schema |
 | `tests/conftest.py` | Pytest fixtures: `pg_conn`, `mysql_conn`, `rds_conn`, `staging_fixtures` |
 
 ## Running Tests
@@ -70,4 +72,4 @@ python -m pipeline.run    # extract → transform → load
 
 - **Session 01:** Local Docker pipeline built — extracts `orders`, `order_items`, `products` from MySQL, aggregates into `analytics.monthly_sales_summary` (94 rows). 10 tests passing.
 - **Session 02:** RDS instance created, all 8 raw tables loaded into `raw` schema, 12 tests passing.
-- **Session 03:** dbt transformations (upcoming)
+- **Session 03:** Snowflake loader added — `pipeline/snowflake_load.py` loads all 8 RDS raw tables into Snowflake `BASKET_CRAFT.RAW` via `write_pandas`, full-refresh strategy, UPPERCASE identifiers for dbt compatibility. 17 tests passing.
