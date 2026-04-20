@@ -1,6 +1,7 @@
 import os
 import pymysql
 import psycopg2
+import snowflake.connector
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -33,4 +34,16 @@ def get_pg_conn():
         user=os.environ["PG_USER"],
         password=os.environ["PG_PASSWORD"],
         dbname=os.environ["PG_DATABASE"],
+    )
+
+
+def get_snowflake_conn():
+    return snowflake.connector.connect(
+        account=os.environ["SNOWFLAKE_ACCOUNT"],
+        user=os.environ["SNOWFLAKE_USER"],
+        password=os.environ["SNOWFLAKE_PASSWORD"],
+        role=os.environ["SNOWFLAKE_ROLE"],
+        warehouse=os.environ["SNOWFLAKE_WAREHOUSE"],
+        database=os.environ["SNOWFLAKE_DATABASE"],
+        schema=os.environ["SNOWFLAKE_SCHEMA"],
     )

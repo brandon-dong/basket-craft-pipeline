@@ -20,7 +20,19 @@ AWS RDS PostgreSQL (basket-craft-db, us-east-1)
   ├── website_pageviews
   └── website_sessions
         │
-        └──► dbt (Session 03)
+        ├──► dbt
+        │
+        │  pipeline/snowflake_load.py
+        ▼
+Snowflake (BASKET_CRAFT.RAW)
+  ├── EMPLOYEES
+  ├── ORDER_ITEM_REFUNDS
+  ├── ORDER_ITEMS
+  ├── ORDERS
+  ├── PRODUCTS
+  ├── USERS
+  ├── WEBSITE_PAGEVIEWS
+  └── WEBSITE_SESSIONS
 ```
 
 ## Setup
@@ -45,6 +57,14 @@ RDS_PORT=5432
 RDS_USER=student
 RDS_PASSWORD=go_lions
 RDS_DATABASE=basket_craft
+
+SNOWFLAKE_ACCOUNT=your_account
+SNOWFLAKE_USER=your_user
+SNOWFLAKE_PASSWORD=your_password
+SNOWFLAKE_ROLE=your_role
+SNOWFLAKE_WAREHOUSE=your_warehouse
+SNOWFLAKE_DATABASE=BASKET_CRAFT
+SNOWFLAKE_SCHEMA=RAW
 ```
 
 ## Running the Pipeline
@@ -66,6 +86,12 @@ for table, n in counts.items():
 mysql_conn.close()
 rds_conn.close()
 "
+```
+
+Load all 8 raw tables from RDS into Snowflake:
+
+```bash
+python -m pipeline.snowflake_load
 ```
 
 ## Running Tests
