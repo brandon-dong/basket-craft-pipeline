@@ -67,3 +67,17 @@ def staging_fixtures(pg_conn):
 def loaded_counts(mysql_conn, rds_conn):
     from pipeline.rds_load import load_all
     return load_all(mysql_conn, rds_conn)
+
+
+@pytest.fixture(scope="session")
+def sf_conn():
+    from pipeline.db import get_snowflake_conn
+    conn = get_snowflake_conn()
+    yield conn
+    conn.close()
+
+
+@pytest.fixture(scope="session")
+def snowflake_loaded_counts(rds_conn, sf_conn):
+    from pipeline.snowflake_load import load_all
+    return load_all(rds_conn, sf_conn)
