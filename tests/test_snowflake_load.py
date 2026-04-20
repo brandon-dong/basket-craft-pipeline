@@ -1,3 +1,6 @@
+import os
+
+
 def test_load_all_returns_nonzero_counts(snowflake_loaded_counts):
     from pipeline.snowflake_load import TABLES
     for table in TABLES:
@@ -9,9 +12,9 @@ def test_load_all_returns_nonzero_counts(snowflake_loaded_counts):
 def test_snowflake_tables_exist(snowflake_loaded_counts, sf_conn):
     from pipeline.snowflake_load import TABLES
     with sf_conn.cursor() as cur:
-        cur.execute("""
+        cur.execute(f"""
             SELECT table_name
-            FROM basket_craft.information_schema.tables
+            FROM {os.environ.get("SNOWFLAKE_DATABASE", "basket_craft")}.information_schema.tables
             WHERE table_schema = 'RAW'
         """)
         created = {row[0].lower() for row in cur.fetchall()}
@@ -33,9 +36,9 @@ def test_snowflake_row_counts_match_rds(snowflake_loaded_counts, rds_conn):
 
 def test_snowflake_columns_are_uppercase(snowflake_loaded_counts, sf_conn):
     with sf_conn.cursor() as cur:
-        cur.execute("""
+        cur.execute(f"""
             SELECT column_name
-            FROM basket_craft.information_schema.columns
+            FROM {os.environ.get("SNOWFLAKE_DATABASE", "basket_craft")}.information_schema.columns
             WHERE table_schema = 'RAW' AND table_name = 'ORDERS'
         """)
         cols = [row[0] for row in cur.fetchall()]
