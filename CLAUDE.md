@@ -20,6 +20,19 @@ A PostgreSQL 17.6 instance on AWS RDS (us-east-1) holds all raw Basket Craft sou
 All 8 source tables are loaded as-is into the `raw` schema:
 `employees`, `order_item_refunds`, `order_items`, `orders`, `products`, `users`, `website_pageviews`, `website_sessions`
 
+## Snowflake
+
+Target for the RDS→Snowflake loader. All 8 raw tables land in the `RAW` schema as UPPERCASE-named tables and columns.
+
+| Setting | Value |
+|---|---|
+| Database | `BASKET_CRAFT` |
+| Schema | `RAW` |
+| Warehouse | `basket_craft_wh` |
+| Role | `basket_craft_loader` |
+
+Credentials are stored in `.env` under the `SNOWFLAKE_*` variables (see Credentials section). Never commit credentials.
+
 ## Source Database (MySQL)
 
 | Setting | Value |
@@ -42,7 +55,7 @@ SNOWFLAKE_ACCOUNT, SNOWFLAKE_USER, SNOWFLAKE_PASSWORD, SNOWFLAKE_ROLE, SNOWFLAKE
 
 | File | Purpose |
 |---|---|
-| `pipeline/db.py` | `get_mysql_conn()`, `get_rds_conn()`, `get_pg_conn()` |
+| `pipeline/db.py` | `get_mysql_conn()`, `get_rds_conn()`, `get_pg_conn()`, `get_snowflake_conn()` |
 | `pipeline/extract.py` | MySQL→staging extractor with schema drift validation |
 | `pipeline/transform.sql` | Monthly sales aggregation query |
 | `pipeline/run.py` | Orchestrator — run with `python -m pipeline.run` |
@@ -59,6 +72,14 @@ python -m pytest tests/test_extract.py tests/test_transform.py tests/test_smoke.
 
 # Full suite (slow — requires live MySQL + RDS connections)
 python -m pytest tests/ -v
+```
+
+## Running the Snowflake Loader
+
+Reads all 8 tables from RDS `raw` schema and full-refreshes them into Snowflake `BASKET_CRAFT.RAW`. Requires `SNOWFLAKE_*` and `RDS_*` variables in `.env`.
+
+```bash
+python -m pipeline.snowflake_load
 ```
 
 ## Running the Local Pipeline
