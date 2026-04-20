@@ -1,4 +1,5 @@
 import logging
+import os
 import sys
 
 import pandas as pd
@@ -30,12 +31,14 @@ def load_table(rds_conn, sf_conn, table: str) -> int:
         conn=sf_conn,
         df=df,
         table_name=table.upper(),
-        database=sf_conn.database.upper(),
+        database=os.environ["SNOWFLAKE_DATABASE"].upper(),
         schema="RAW",
         quote_identifiers=False,
         overwrite=True,
         auto_create_table=True,
     )
+    if not success:
+        raise RuntimeError(f"write_pandas failed for table {table!r}")
     return nrows
 
 
