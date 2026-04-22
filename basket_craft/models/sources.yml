@@ -1,0 +1,15 @@
+version: 2
+
+sources:
+  - name: raw
+    database: basket_craft
+    schema: RAW
+    tables:
+      - name: employees
+      - name: order_item_refunds
+      - name: order_items
+      - name: orders
+      - name: products
+      - name: users
+      - name: website_pageviews
+      - name: website_sessions
